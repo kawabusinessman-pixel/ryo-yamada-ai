@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <meta name="description" content="Ngobrol santai dengan Ryo Yamada AI dalam bahasa Indonesia.">
+  <title>Ryo Yamada AI — Chat</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b1220;
+      --panel: #111c2d;
+      --panel-2: #172438;
+      --line: rgba(174, 196, 225, .13);
+      --text: #edf3fb;
+      --muted: #9aacc2;
+      --blue: #78aee8;
+      --blue-deep: #294d76;
+      --user: #243e5b;
+      --danger: #ffaaa9;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100svh; display: grid; place-items: center;
+      padding: 18px; background: radial-gradient(ellipse at 50% -10%, #1b3150 0, transparent 48%), var(--bg);
+      color: var(--text); font: 15px/1.5 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    button, input { font: inherit; }
+    .app {
+      width: min(100%, 760px); height: min(850px, calc(100svh - 36px)); min-height: 540px;
+      display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line);
+      border-radius: 24px; background: rgba(17, 28, 45, .96); box-shadow: 0 24px 80px rgba(0,0,0,.36);
+    }
+    .topbar { display: flex; align-items: center; gap: 12px; padding: 17px 20px; border-bottom: 1px solid var(--line); background: rgba(255,255,255,.015); }
+    .avatar { width: 44px; height: 44px; flex: 0 0 44px; display: grid; place-items: center; border-radius: 15px; color: #eaf4ff; font-weight: 800; font-size: 18px; background: linear-gradient(145deg, #7db7ed, #34567f); box-shadow: inset 0 1px 0 #ffffff55; }
+    .identity { min-width: 0; flex: 1; }
+    .name { font-weight: 750; letter-spacing: .2px; }
+    .status { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12px; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: #7bc9a4; box-shadow: 0 0 9px #7bc9a477; }
+    .top-actions { display: flex; gap: 8px; }
+    .icon-btn { border: 1px solid var(--line); background: var(--panel-2); color: var(--muted); width: 36px; height: 36px; border-radius: 11px; cursor: pointer; }
+    .icon-btn:hover { color: var(--text); border-color: #7899bf66; }
+    .chat { flex: 1; overflow-y: auto; padding: 22px clamp(14px, 4vw, 30px); scroll-behavior: smooth; }
+    .welcome { max-width: 480px; margin: 18px auto 24px; text-align: center; }
+    .welcome .big-avatar { width: 66px; height: 66px; display: grid; place-items: center; margin: 0 auto 13px; border-radius: 22px; font-size: 25px; font-weight: 850; color: #f0f7ff; background: linear-gradient(145deg, #81b9eb, #34577d); }
+    .welcome h1 { margin: 0 0 6px; font-size: 21px; }
+    .welcome p { margin: 0; color: var(--muted); font-size: 13px; }
+    .suggestions { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 17px; }
+    .suggestion { border: 1px solid var(--line); border-radius: 999px; padding: 8px 12px; background: #17263a; color: #c9d8e9; font-size: 12px; cursor: pointer; }
+    .suggestion:hover { background: #203751; border-color: #78aee866; }
+    .message-row { display: flex; margin: 13px 0; animation: arrive .18s ease-out; }
+    .message-row.user { justify-content: flex-end; }
+    .bubble { max-width: min(83%, 540px); padding: 11px 14px; border: 1px solid var(--line); border-radius: 16px 16px 16px 5px; background: var(--panel-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+    .user .bubble { color: #f3f7fc; background: var(--user); border-color: #6f9ac044; border-radius: 16px 16px 5px 16px; }
+    .typing { display: inline-flex; align-items: center; gap: 5px; min-width: 54px; }
+    .typing span { width: 6px; height: 6px; border-radius: 50%; background: #abc4df; animation: bounce 1s infinite ease-in-out; }
+    .typing span:nth-child(2) { animation-delay: .12s; }
+    .typing span:nth-child(3) { animation-delay: .24s; }
+    .error { color: var(--danger); font-size: 12px; padding: 2px 4px 8px; }
+    .composer-wrap { padding: 13px 16px 15px; border-top: 1px solid var(--line); background: rgba(8,14,24,.42); }
+    .composer { display: flex; align-items: flex-end; gap: 9px; max-width: 680px; margin: auto; padding: 8px; border: 1px solid #8ba9c52c; border-radius: 17px; background: #0d1726; }
+    .composer:focus-within { border-color: #78aee877; box-shadow: 0 0 0 3px #78aee815; }
+    .composer input { flex: 1; min-width: 0; padding: 8px 7px; border: 0; outline: 0; background: transparent; color: var(--text); }
+    .composer input::placeholder { color: #7f91a8; }
+    .send { flex: 0 0 39px; width: 39px; height: 39px; border: 0; border-radius: 12px; background: var(--blue); color: #0c1a2a; font-size: 18px; font-weight: 800; cursor: pointer; }
+    .send:disabled { opacity: .45; cursor: not-allowed; }
+    .footnote { max-width: 680px; margin: 8px auto 0; text-align: center; color: #71849b; font-size: 10px; }
+    @keyframes bounce { 0%, 60%, 100% { transform: translateY(0); opacity: .55; } 30% { transform: translateY(-4px); opacity: 1; } }
+    @keyframes arrive { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    @media (max-width: 520px) {
+      body { padding: 0; }
+      .app { width: 100%; height: 100svh; min-height: 460px; border: 0; border-radius: 0; }
+      .topbar { padding: 13px 15px; }
+      .chat { padding: 18px 14px; }
+      .welcome { margin-top: 14px; }
+      .composer-wrap { padding: 10px 11px max(12px, env(safe-area-inset-bottom)); }
+    }
+  </style>
+</head>
+<body>
+  <main class="app" aria-label="Ryo Yamada AI Chat">
+    <header class="topbar">
+      <div class="avatar" aria-hidden="true">RY</div>
+      <div class="identity">
+        <div class="name">Ryo Yamada</div>
+        <div class="status"><span class="dot"></span> AI Chat · Bahasa Indonesia</div>
+      </div>
+      <div class="top-actions">
+        <button class="icon-btn" id="clearBtn" title="Hapus percakapan" aria-label="Hapus percakapan">↻</button>
+      </div>
+    </header>
+
+    <section class="chat" id="chat" aria-live="polite">
+      <div class="welcome" id="welcome">
+        <div class="big-avatar">RY</div>
+        <h1>Ryo Yamada</h1>
+        <p>...Oh, hai. Mau ngobrol apa? Jangan berharap aku selalu punya jawaban menarik.</p>
+        <div class="suggestions">
+          <button class="suggestion">Aku lagi bosan.</button>
+          <button class="suggestion">Rekomendasi lagu dong.</button>
+          <button class="suggestion">Ceritakan tentang band.</button>
+        </div>
+      </div>
+      <div id="messages"></div>
+    </section>
+
+    <footer class="composer-wrap">
+      <form class="composer" id="chatForm">
+        <input id="messageInput" type="text" maxlength="700" autocomplete="off" placeholder="Ketik pesan untuk Ryo..." aria-label="Pesan untuk Ryo">
+        <button class="send" id="sendBtn" type="submit" aria-label="Kirim pesan">↑</button>
+      </form>
+      <div class="footnote">Fan-made AI roleplay · Jawaban AI bisa keliru. Jangan kirim data pribadi atau rahasia.</div>
+    </footer>
+  </main>
+
+  <script>
+    (() => {
+      const chat = document.getElementById('chat');
+      const messagesEl = document.getElementById('messages');
+      const form = document.getElementById('chatForm');
+      const input = document.getElementById('messageInput');
+      const sendBtn = document.getElementById('sendBtn');
+      const clearBtn = document.getElementById('clearBtn');
+      const welcome = document.getElementById('welcome');
+      const STORAGE_KEY = 'ryo-yamada-chat-v1';
+      let history = [];
+      let busy = false;
+
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+        if (Array.isArray(saved)) history = saved.filter(m => m && ['user', 'assistant'].includes(m.role) && typeof m.content === 'string').slice(-12);
+      } catch (_) { history = []; }
+
+      function save() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(history.slice(-12))); } catch (_) {}
+      }
+      function scrollDown() { chat.scrollTop = chat.scrollHeight; }
+      function addMessage(role, content) {
+        const row = document.createElement('div');
+        row.className = `message-row ${role === 'user' ? 'user' : 'assistant'}`;
+        const bubble = document.createElement('div');
+        bubble.className = 'bubble';
+        bubble.textContent = content;
+        row.appendChild(bubble);
+        messagesEl.appendChild(row);
+        scrollDown();
+        return row;
+      }
+      function renderHistory() {
+        messagesEl.replaceChildren();
+        welcome.hidden = history.length > 0;
+        history.forEach(m => addMessage(m.role, m.content));
+      }
+      function setBusy(value) {
+        busy = value;
+        sendBtn.disabled = value;
+        input.disabled = value;
+        sendBtn.textContent = value ? '…' : '↑';
+      }
+      async function sendMessage(text) {
+        const content = text.trim();
+        if (!content || busy) return;
+        welcome.hidden = true;
+        input.value = '';
+        history.push({ role: 'user', content });
+        history = history.slice(-12);
+        addMessage('user', content);
+        save();
+
+        const typingRow = document.createElement('div');
+        typingRow.className = 'message-row assistant';
+        typingRow.innerHTML = '<div class="bubble typing" aria-label="Ryo sedang mengetik"><span></span><span></span><span></span></div>';
+        messagesEl.appendChild(typingRow);
+        scrollDown();
+        setBusy(true);
+
+        try {
+          const response = await fetch('/api/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ messages: history.slice(-10) })
+          });
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(data.error || `Server error (${response.status})`);
+          const answer = typeof data.reply === 'string' && data.reply.trim() ? data.reply.trim() : '...Aku lagi kehabisan kata-kata. Coba tanya lagi.';
+          typingRow.remove();
+          history.push({ role: 'assistant', content: answer });
+          history = history.slice(-12);
+          addMessage('assistant', answer);
+          save();
+        } catch (err) {
+          typingRow.remove();
+          const message = err && err.message ? err.message : 'Tidak bisa menghubungi AI.';
+          const row = document.createElement('div');
+          row.className = 'error';
+          row.textContent = `Gagal menghubungi Ryo: ${message}. Coba lagi nanti.`;
+          messagesEl.appendChild(row);
+          scrollDown();
+          // Hapus pesan user terakhir dari konteks supaya tidak terkirim dua kali jika dicoba ulang.
+          history.pop();
+          save();
+        } finally {
+          setBusy(false);
+          input.focus();
+        }
+      }
+
+      form.addEventListener('submit', event => {
+        event.preventDefault();
+        sendMessage(input.value);
+      });
+      document.querySelectorAll('.suggestion').forEach(button => {
+        button.addEventListener('click', () => sendMessage(button.textContent));
+      });
+      clearBtn.addEventListener('click', () => {
+        if (busy) return;
+        history = [];
+        save();
+        renderHistory();
+        input.focus();
+      });
+      renderHistory();
+    })();
+  </script>
+</body>
+</html>
