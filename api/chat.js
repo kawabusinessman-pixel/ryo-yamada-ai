@@ -73,6 +73,7 @@ export default async function handler(req, res) {
 
     const payload = await upstream.json().catch(() => ({}));
     if (!upstream.ok) {
+console.error('OpenRouter Error:', upstream.status, payload);
       const detail = payload && payload.error && payload.error.message
         ? payload.error.message
         : `OpenRouter mengembalikan status ${upstream.status}.`;
